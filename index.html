@@ -1,0 +1,2306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Axiom N1 — Local AI Compute Node</title>
+  
+  <!-- Google Fonts: Cormorant Garamond (weights 300, 400, and italics) & DM Sans (weights 200, 300, 400) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Sans:ital,wght@0,200;0,300;0,400;1,200;1,300;1,400&display=swap" rel="stylesheet">
+
+  <style>
+    /* RESET & BASE STYLING */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    html {
+      scroll-behavior: smooth;
+      background-color: #080808;
+      color: #f0ece4;
+      font-family: 'DM Sans', sans-serif;
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-color: #080808;
+      overflow-x: clip;
+    }
+
+    /* PREMIUM VISUAL SYSTEMS */
+    /* Film Grain Overlay */
+    .grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.034;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    }
+
+    /* Vignette Overlay */
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9998;
+      background: radial-gradient(ellipse at center, transparent 50%, rgba(0, 0, 0, 0.45) 100%);
+    }
+
+    /* FIXED NAVBAR */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 2.5rem 10vw;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 9997;
+      mix-blend-mode: difference;
+      pointer-events: none;
+    }
+
+    .nav-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem;
+      font-weight: 400;
+      letter-spacing: 0.35em;
+      color: #f0ece4;
+      text-decoration: none;
+      pointer-events: auto;
+      transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    .nav-logo:hover {
+      letter-spacing: 0.42em;
+      color: #00e5c8;
+      text-shadow: 0 0 10px rgba(0, 229, 200, 0.4);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 3rem;
+      pointer-events: auto;
+    }
+
+    .nav-link {
+      position: relative;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.55rem;
+      font-weight: 300;
+      letter-spacing: 0.5em;
+      text-transform: uppercase;
+      color: #f0ece4;
+      text-decoration: none;
+      transition: color 0.4s cubic-bezier(0.25, 1, 0.5, 1), text-shadow 0.4s ease;
+      padding-bottom: 6px;
+    }
+
+    .nav-link::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 1px;
+      background: #00e5c8;
+      box-shadow: 0 0 8px #00e5c8;
+      transform: scaleX(0);
+      transform-origin: right;
+      transition: transform 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    .nav-link:hover {
+      color: #00e5c8;
+      text-shadow: 0 0 8px rgba(0, 229, 200, 0.4);
+    }
+
+    .nav-link:hover::after {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+
+    /* Mobile Menu Hamburger and Overlay CSS */
+    .menu-toggle {
+      display: none;
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 5px;
+      z-index: 10001;
+      pointer-events: auto;
+      flex-direction: column;
+      gap: 6px;
+      align-items: flex-end;
+    }
+
+    .menu-bar {
+      display: block;
+      width: 22px;
+      height: 1.5px;
+      background: #f0ece4;
+      transition: all 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+      box-shadow: 0 0 5px rgba(240, 236, 228, 0.2);
+    }
+
+    .menu-bar:last-child {
+      width: 14px;
+    }
+
+    .menu-toggle.active .menu-bar:first-child {
+      transform: translateY(4px) rotate(45deg);
+      width: 22px;
+      background: #00e5c8;
+      box-shadow: 0 0 8px #00e5c8;
+    }
+
+    .menu-toggle.active .menu-bar:last-child {
+      transform: translateY(-4px) rotate(-45deg);
+      width: 22px;
+      background: #00e5c8;
+      box-shadow: 0 0 8px #00e5c8;
+    }
+
+    .mobile-menu {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 8, 8, 0.96);
+      backdrop-filter: blur(30px);
+      -webkit-backdrop-filter: blur(30px);
+      z-index: 10000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.5s cubic-bezier(0.25, 1, 0.5, 1), visibility 0.5s;
+      pointer-events: none;
+    }
+
+    .mobile-menu.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .mobile-menu-links {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.8rem;
+    }
+
+    .mobile-menu-link {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 300;
+      letter-spacing: 0.5em;
+      text-transform: uppercase;
+      color: #f0ece4;
+      text-decoration: none;
+      transform: translateY(20px);
+      opacity: 0;
+      transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.5s ease, color 0.3s;
+    }
+
+    .mobile-menu.active .mobile-menu-link {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    
+    .mobile-menu.active .mobile-menu-link:nth-child(1) { transition-delay: 0.15s; }
+    .mobile-menu.active .mobile-menu-link:nth-child(2) { transition-delay: 0.22s; }
+    .mobile-menu.active .mobile-menu-link:nth-child(3) { transition-delay: 0.29s; }
+    .mobile-menu.active .mobile-menu-link:nth-child(4) { transition-delay: 0.36s; }
+
+    .mobile-menu-link:hover {
+      color: #00e5c8;
+      text-shadow: 0 0 10px rgba(0, 229, 200, 0.5);
+    }
+
+    /* MINIMAL DARK PRELOADER */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: #080808;
+      z-index: 10000;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.8s;
+    }
+
+    #loader.fade-out {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    #loader-bar-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: rgba(0, 229, 200, 0.05);
+    }
+
+    #loader-bar {
+      width: 0%;
+      height: 100%;
+      background: #00e5c8;
+      box-shadow: 0 0 12px rgba(0, 229, 200, 0.8);
+      transition: width 0.1s ease-out;
+    }
+
+    .loader-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.8rem;
+      font-weight: 300;
+      color: #f0ece4;
+      letter-spacing: 0.5em;
+      margin-bottom: 1.2rem;
+      text-align: center;
+      opacity: 0;
+      animation: loaderFadeIn 1s forwards 0.2s;
+    }
+
+    .loader-status {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.6rem;
+      color: rgba(240, 236, 228, 0.42);
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      opacity: 0;
+      animation: loaderFadeIn 1s forwards 0.4s;
+    }
+
+    @keyframes loaderFadeIn {
+      to { opacity: 1; }
+    }
+
+    /* SCROLL CONTAINER & STICKY WRAPPER */
+    .scroll-container {
+      position: relative;
+      width: 100%;
+      height: 400vh;
+    }
+
+    .sticky-wrapper {
+      position: fixed; /* Switched dynamically in JS to absolute at scroll container bounds */
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #080808;
+    }
+
+    #animation-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    /* OVERLAYS SYSTEM */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 0 10vw;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.05s linear;
+    }
+
+    /* Centered Overlays */
+    .hero-overlay {
+      text-align: center;
+    }
+
+    .hero-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.5rem, 5.5vw, 4.5rem);
+      font-weight: 300;
+      line-height: 1.15;
+      color: #f0ece4;
+      margin-bottom: 1.5rem;
+      max-width: 900px;
+    }
+
+    .hero-subtitle {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.62rem;
+      font-weight: 400;
+      letter-spacing: 0.55em;
+      text-transform: uppercase;
+      color: #00e5c8;
+      text-shadow: 0 0 10px rgba(0, 229, 200, 0.25);
+    }
+
+    .tagline-overlay {
+      text-align: center;
+    }
+
+    .tagline-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-style: italic;
+      font-weight: 300;
+      line-height: 1.35;
+      color: #f0ece4;
+      margin-bottom: 1.5rem;
+      max-width: 800px;
+    }
+
+    .tagline-subtitle {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.6rem;
+      font-weight: 300;
+      letter-spacing: 0.55em;
+      text-transform: uppercase;
+      color: rgba(240, 236, 228, 0.42);
+    }
+
+    /* Component Labels (Left / Right) */
+    .overlay-labels {
+      align-items: stretch;
+      flex-direction: row;
+      justify-content: space-between;
+    }
+
+    .left-labels {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-start;
+      width: fit-content;
+      right: auto;
+    }
+
+    .right-labels {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: flex-end;
+      width: fit-content;
+      left: auto;
+      text-align: right;
+    }
+
+    .labels-container {
+      display: flex;
+      flex-direction: column;
+      gap: 1.8rem;
+    }
+
+    .left-border {
+      border-left: 1px solid #00e5c8;
+      padding-left: 2rem;
+    }
+
+    .right-border {
+      border-right: 1px solid #00e5c8;
+      padding-right: 2rem;
+    }
+
+    .label-item {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.62rem;
+      font-weight: 300;
+      letter-spacing: 0.45em;
+      text-transform: uppercase;
+      color: rgba(240, 236, 228, 0.42);
+      line-height: 1.6;
+    }
+
+    .label-item.accent {
+      color: #00e5c8;
+      font-weight: 400;
+      text-shadow: 0 0 8px rgba(0, 229, 200, 0.25);
+    }
+
+    /* CTA Overlay */
+    .cta-overlay {
+      text-align: center;
+    }
+
+    .cta-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.2rem, 5vw, 3.8rem);
+      font-weight: 300;
+      line-height: 1.25;
+      color: #f0ece4;
+      margin-bottom: 2rem;
+    }
+
+    /* Scroll Indicator */
+    .scroll-indicator-overlay {
+      position: absolute;
+      bottom: 3.5rem;
+      left: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      opacity: 1;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.3s ease;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 48px;
+      background: #00e5c8;
+      margin-bottom: 1.2rem;
+      transform-origin: top;
+      animation: pulseLine 2s infinite ease-in-out;
+      box-shadow: 0 0 6px rgba(0, 229, 200, 0.4);
+    }
+
+    .scroll-indicator-text {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.55rem;
+      font-weight: 300;
+      letter-spacing: 0.55em;
+      text-transform: uppercase;
+      color: rgba(240, 236, 228, 0.42);
+    }
+
+    @keyframes pulseLine {
+      0% {
+        transform: scaleY(0.15);
+        opacity: 0.2;
+      }
+      50% {
+        transform: scaleY(1);
+        opacity: 1;
+      }
+      100% {
+        transform: scaleY(0.15);
+        opacity: 0.2;
+      }
+    }
+
+    /* TEAL PREMIUM BUTTON */
+    .btn-teal {
+      display: inline-block;
+      padding: 0.8rem 2.8rem;
+      border: 1px solid #00e5c8;
+      color: #00e5c8;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.62rem;
+      letter-spacing: 0.55em;
+      text-transform: uppercase;
+      background: rgba(0, 229, 200, 0.04);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.3s ease, box-shadow 0.3s ease, transform 0.2s ease;
+    }
+
+    .btn-teal:hover {
+      background: rgba(0, 229, 200, 0.10);
+      box-shadow: 0 0 15px rgba(0, 229, 200, 0.3);
+    }
+
+    .btn-teal:active {
+      transform: scale(0.98);
+    }
+
+    /* NORMAL FLOW BELOW-FOLD CONTENT SECTIONS */
+    .section {
+      background: #080808;
+      padding: 8rem 10vw;
+      border-top: 0.5px solid rgba(240, 236, 228, 0.07);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 20;
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.85s ease, transform 0.85s ease;
+    }
+
+    .section.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .section-story {
+      margin-top: -12vh;
+      z-index: 25;
+      box-shadow: 0 -30px 60px rgba(0, 0, 0, 0.95);
+    }
+
+    .section-label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.6rem;
+      font-weight: 400;
+      letter-spacing: 0.55em;
+      text-transform: uppercase;
+      color: #00e5c8;
+      margin-bottom: 1.5rem;
+      text-shadow: 0 0 8px rgba(0, 229, 200, 0.15);
+    }
+
+    .section-heading {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 4.5vw, 3.2rem);
+      font-weight: 300;
+      line-height: 1.25;
+      color: #f0ece4;
+      margin-bottom: 2.5rem;
+      max-width: 800px;
+    }
+
+    .section-body {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 200;
+      line-height: 1.85;
+      color: rgba(240, 236, 228, 0.72);
+      max-width: 750px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.8rem;
+    }
+
+    .section-body p {
+      margin-bottom: 0;
+    }
+
+    /* Specs Section Grid */
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: rgba(240, 236, 228, 0.07);
+      margin-top: 3.5rem;
+      border: 1px solid rgba(240, 236, 228, 0.07);
+    }
+
+    .spec-cell {
+      background: #080808;
+      padding: 2.8rem 2rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 160px;
+    }
+
+    .spec-label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.55rem;
+      font-weight: 400;
+      color: rgba(240, 236, 228, 0.42);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      margin-bottom: 1.5rem;
+    }
+
+    .spec-value {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.6rem;
+      font-weight: 300;
+      color: #f0ece4;
+      line-height: 1.25;
+    }
+
+    .spec-value.teal {
+      color: #00e5c8;
+      text-shadow: 0 0 10px rgba(0, 229, 200, 0.15);
+    }
+
+    /* Quote Section */
+    .section-quote {
+      text-align: center;
+      padding: 10rem 10vw;
+    }
+
+    .quote-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 3.8vw, 2.5rem);
+      font-style: italic;
+      font-weight: 300;
+      line-height: 1.45;
+      max-width: 850px;
+      margin: 0 auto;
+      text-align: center;
+      color: #f0ece4;
+    }
+
+    .quote-attribution {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.65rem;
+      font-weight: 400;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      margin-top: 2.5rem;
+      color: rgba(240, 236, 228, 0.42);
+      text-align: center;
+    }
+
+    /* Reserve Section */
+    .section-reserve {
+      align-items: center;
+      text-align: center;
+    }
+
+    .reserve-body {
+      align-items: center;
+      text-align: center;
+    }
+
+    .reserve-btn-container {
+      margin-top: 2.5rem;
+    }
+
+    /* RESPONSIVE DESIGN (MOBILE) */
+    @media (max-width: 700px) {
+      .navbar {
+        padding: 1.8rem 6vw;
+      }
+
+      .nav-links {
+        display: none; /* Hide navigation links on mobile */
+      }
+
+      .menu-toggle {
+        display: flex; /* Show mobile menu hamburger */
+      }
+
+      .overlay-labels {
+        display: none !important; /* Hide left/right component label overlays completely */
+      }
+
+      .hero-title {
+        font-size: clamp(2.2rem, 6vw, 4rem);
+      }
+
+      .section {
+        padding: 5rem 6vw;
+      }
+
+      .section-quote {
+        padding: 6rem 6vw;
+      }
+
+      .specs-grid {
+        grid-template-columns: 1fr; /* Single column grid */
+        margin-top: 2rem;
+      }
+
+      .spec-cell {
+        padding: 2rem 1.5rem;
+        min-height: auto;
+      }
+
+      .spec-label {
+        margin-bottom: 0.8rem;
+      }
+
+      .spec-value {
+        font-size: 1.35rem;
+      }
+
+      .quote-text {
+        font-size: 1.6rem;
+        line-height: 1.4;
+      }
+    }
+
+    /* --- NEW HIGH-END VISUAL REFINEMENTS --- */
+    /* Custom Luxury Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #080808;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(240, 236, 228, 0.08);
+      border-radius: 4px;
+      border: 2px solid #080808;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 229, 200, 0.4);
+    }
+
+    /* pulsing status indicators */
+    .logo-accent, .label-accent {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #00e5c8;
+      box-shadow: 0 0 10px #00e5c8;
+      display: inline-block;
+      vertical-align: middle;
+      animation: pulse 1.8s infinite;
+    }
+    
+    .logo-accent {
+      margin-right: 10px;
+    }
+
+    .label-accent {
+      margin-right: 8px;
+    }
+
+    /* Dynamic Quotes Slider */
+    .quote-slider-container {
+      position: relative;
+      min-height: 200px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .quote-slide {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      transform: translateY(15px) scale(0.98);
+      pointer-events: none;
+      transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    .quote-slide.active {
+      position: relative;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .quote-dots {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 3rem;
+    }
+
+    .quote-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(240, 236, 228, 0.15);
+      cursor: pointer;
+      transition: all 0.4s ease;
+    }
+
+    .quote-dot.active {
+      background: #00e5c8;
+      box-shadow: 0 0 8px rgba(0, 229, 200, 0.5);
+      transform: scale(1.3);
+    }
+
+    /* Console Section Styling */
+    .section-console {
+      background: #080808;
+      border-top: 0.5px solid rgba(240, 236, 228, 0.07);
+    }
+
+    .console-wrapper {
+      background: rgba(8, 8, 8, 0.55);
+      border: 1px solid rgba(240, 236, 228, 0.07);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-top: 3rem;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    }
+
+    .console-header {
+      background: rgba(240, 236, 228, 0.02);
+      border-bottom: 1px solid rgba(240, 236, 228, 0.05);
+      padding: 0.9rem 1.4rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .console-controls {
+      display: flex;
+      gap: 8px;
+    }
+
+    .control-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .control-dot.red { background: #ff5f56; }
+    .control-dot.yellow { background: #ffbd2e; }
+    .control-dot.green { background: #27c93f; }
+
+    .console-title {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.55rem;
+      font-weight: 500;
+      color: rgba(240, 236, 228, 0.4);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .console-status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.52rem;
+      font-weight: 600;
+      color: #00e5c8;
+      letter-spacing: 0.12em;
+    }
+
+    .badge-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #00e5c8;
+      box-shadow: 0 0 8px #00e5c8;
+      display: inline-block;
+      animation: pulse 1.8s infinite;
+    }
+
+    .console-body {
+      padding: 2rem 2.2rem;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.78rem;
+      color: rgba(240, 236, 228, 0.7);
+      line-height: 1.8;
+      min-height: 250px;
+      text-align: left;
+    }
+
+    .console-line {
+      margin-bottom: 0.7rem;
+      opacity: 0;
+      transform: translateY(5px);
+      animation: lineReveal 0.4s forwards ease;
+    }
+
+    .console-prompt {
+      color: #00e5c8;
+      margin-right: 0.5rem;
+      user-select: none;
+    }
+
+    .console-input {
+      color: #f0ece4;
+      font-weight: 500;
+    }
+
+    .console-output {
+      color: rgba(240, 236, 228, 0.5);
+      margin-left: 1.2rem;
+      font-size: 0.74rem;
+      white-space: pre-wrap;
+    }
+
+    .console-output.success {
+      color: rgba(0, 229, 200, 0.7);
+    }
+
+    .console-cursor {
+      display: inline-block;
+      width: 7px;
+      height: 13px;
+      background: #00e5c8;
+      margin-left: 4px;
+      vertical-align: middle;
+      animation: blink 1s infinite;
+    }
+
+    .console-stats {
+      background: rgba(240, 236, 228, 0.01);
+      border-top: 1px solid rgba(240, 236, 228, 0.05);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+    }
+
+    .stat-item {
+      padding: 1.2rem 1.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      background: rgba(8, 8, 8, 0.4);
+    }
+
+    .stat-label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.45rem;
+      font-weight: 500;
+      color: rgba(240, 236, 228, 0.3);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .stat-val {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: #f0ece4;
+    }
+
+    .stat-val.teal {
+      color: #00e5c8;
+    }
+
+    /* Keyframes */
+    @keyframes lineReveal {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes pulse {
+      0% { opacity: 0.3; }
+      50% { opacity: 1; }
+      100% { opacity: 0.3; }
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 0; }
+      50% { opacity: 1; }
+    }
+
+    /* Reserve Container Grid Layout */
+    .reserve-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      margin-top: 3rem;
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    .reserve-info-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 2.5rem;
+    }
+
+    /* Batch Progress Card */
+    .batch-status-card {
+      background: rgba(240, 236, 228, 0.02);
+      border: 1px solid rgba(240, 236, 228, 0.05);
+      border-radius: 12px;
+      padding: 2rem;
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      text-align: left;
+    }
+
+    .batch-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.2rem;
+    }
+
+    .batch-name {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.58rem;
+      font-weight: 500;
+      color: rgba(240, 236, 228, 0.42);
+      letter-spacing: 0.25em;
+    }
+
+    .batch-counter {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.58rem;
+      font-weight: 600;
+      color: #00e5c8;
+      letter-spacing: 0.15em;
+      text-shadow: 0 0 8px rgba(0, 229, 200, 0.25);
+    }
+
+    .progress-bar-container {
+      width: 100%;
+      height: 4px;
+      background: rgba(240, 236, 228, 0.07);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .progress-bar-filled {
+      height: 100%;
+      background: #00e5c8;
+      box-shadow: 0 0 10px #00e5c8;
+      border-radius: 2px;
+      transition: width 1s ease-in-out;
+    }
+
+    .batch-description {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 200;
+      line-height: 1.7;
+      color: rgba(240, 236, 228, 0.5);
+      margin: 0;
+    }
+
+    /* Guarantee Items */
+    .guarantee-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1.8rem;
+      text-align: left;
+    }
+
+    .guarantee-item {
+      display: flex;
+      gap: 1.2rem;
+      align-items: flex-start;
+    }
+
+    .guarantee-icon {
+      margin-top: 3px;
+      background: rgba(0, 229, 200, 0.05);
+      border: 1px solid rgba(0, 229, 200, 0.15);
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 0 10px rgba(0, 229, 200, 0.05);
+      flex-shrink: 0;
+    }
+
+    .guarantee-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .guarantee-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: #f0ece4;
+      margin: 0;
+    }
+
+    .guarantee-text {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 200;
+      line-height: 1.6;
+      color: rgba(240, 236, 228, 0.45);
+      margin: 0;
+    }
+
+    /* Reserve Form Panel */
+    .reserve-form-panel {
+      background: rgba(240, 236, 228, 0.015);
+      border: 1px solid rgba(240, 236, 228, 0.05);
+      border-radius: 12px;
+      padding: 3rem 2.5rem;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.7);
+      width: 100%;
+    }
+
+    .reserve-form {
+      display: flex;
+      flex-direction: column;
+      gap: 1.8rem;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      text-align: left;
+    }
+
+    .form-label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.52rem;
+      font-weight: 500;
+      color: rgba(240, 236, 228, 0.35);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+    }
+
+    .label-optional {
+      color: rgba(240, 236, 228, 0.2);
+      font-size: 0.48rem;
+      letter-spacing: 0.05em;
+    }
+
+    .form-input {
+      background: rgba(240, 236, 228, 0.02);
+      border: 1px solid rgba(240, 236, 228, 0.08);
+      border-radius: 6px;
+      padding: 0.9rem 1.2rem;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.8rem;
+      color: #f0ece4;
+      transition: all 0.3s ease;
+      outline: none;
+    }
+
+    .form-input::placeholder {
+      color: rgba(240, 236, 228, 0.2);
+    }
+
+    .form-input:focus {
+      background: rgba(0, 229, 200, 0.02);
+      border-color: #00e5c8;
+      box-shadow: 0 0 10px rgba(0, 229, 200, 0.15);
+    }
+
+    /* Option/Select customization */
+    .select-input {
+      appearance: none;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8' viewBox='0 0 24 24' fill='none' stroke='%23f0ece4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 1.2rem center;
+      background-size: 10px;
+      padding-right: 2.5rem;
+    }
+
+    .select-input option {
+      background: #080808;
+      color: #f0ece4;
+    }
+
+    .code-input {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+    }
+
+    .form-submit-btn {
+      width: 100%;
+      padding: 1.1rem;
+      cursor: pointer;
+      text-align: center;
+      font-size: 0.58rem;
+      font-weight: 600;
+      margin-top: 1rem;
+    }
+
+    /* Success Reservation Ticket */
+    .reserve-success-card {
+      display: flex;
+      flex-direction: column;
+      gap: 1.8rem;
+      text-align: left;
+      animation: ticketReveal 0.6s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+    }
+
+    @keyframes ticketReveal {
+      from {
+        opacity: 0;
+        transform: translateY(15px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .ticket-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px dashed rgba(240, 236, 228, 0.08);
+      padding-bottom: 1.2rem;
+    }
+
+    .ticket-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.52rem;
+      font-weight: 600;
+      color: #00e5c8;
+      letter-spacing: 0.15em;
+    }
+
+    .ticket-timestamp {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.52rem;
+      font-weight: 500;
+      color: rgba(240, 236, 228, 0.3);
+      letter-spacing: 0.1em;
+    }
+
+    .ticket-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.6rem;
+      font-weight: 300;
+      color: #f0ece4;
+      margin: 0;
+    }
+
+    .ticket-intro {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 200;
+      line-height: 1.6;
+      color: rgba(240, 236, 228, 0.5);
+      margin: 0;
+    }
+
+    .highlight {
+      color: #f0ece4;
+      font-weight: 400;
+    }
+
+    .ticket-details {
+      background: rgba(240, 236, 228, 0.02);
+      border: 1px solid rgba(240, 236, 228, 0.05);
+      border-radius: 8px;
+      padding: 1.4rem 1.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .ticket-detail-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .detail-label {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.52rem;
+      font-weight: 500;
+      color: rgba(240, 236, 228, 0.3);
+      letter-spacing: 0.15em;
+    }
+
+    .detail-val {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: #f0ece4;
+    }
+
+    .code-val {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.72rem;
+      color: #00e5c8;
+      text-shadow: 0 0 5px rgba(0, 229, 200, 0.15);
+    }
+
+    .ticket-footer {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 200;
+      line-height: 1.7;
+      color: rgba(240, 236, 228, 0.45);
+      margin-top: 0.5rem;
+    }
+
+    /* TABLET & MOBILE GLOBAL RESPONSIVE OVERRIDES */
+    
+    /* 1. Tablet Responsive Layout Rules (701px to 1024px) */
+    @media (max-width: 1024px) {
+      .specs-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .console-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .stat-item {
+        padding: 1.2rem;
+      }
+      .reserve-container {
+        grid-template-columns: 1fr;
+        gap: 3rem;
+      }
+      .reserve-form-panel {
+        padding: 2.2rem 1.8rem;
+      }
+    }
+
+    /* 2. Mobile Responsive Layout Rules (up to 700px) */
+    @media (max-width: 700px) {
+      .console-stats {
+        grid-template-columns: 1fr;
+      }
+      .stat-item {
+        padding: 1rem 1.2rem;
+      }
+      .console-body {
+        padding: 1.2rem;
+        font-size: 0.7rem;
+      }
+    }
+
+    /* 3. Landscape Spec Grid & Label Fixes on Smaller Displays */
+    @media (max-width: 600px) {
+      .specs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* 4. High-End Aspect-Ratio Adaptation for Portrait Devices (Phones & Portrait Tablets) */
+    @media (orientation: portrait), (max-width: 800px) {
+      .overlay {
+        justify-content: flex-end; /* Align descriptive overlays in the bottom 40% */
+        padding-bottom: 14vh;
+      }
+
+      .hero-title {
+        font-size: clamp(1.8rem, 6vw, 2.8rem);
+        margin-bottom: 1.2rem;
+      }
+
+      .tagline-title {
+        font-size: clamp(1.3rem, 4.5vw, 1.8rem);
+      }
+
+      .cta-title {
+        font-size: clamp(1.6rem, 5vw, 2.2rem);
+        margin-bottom: 1.8rem;
+      }
+
+      .scroll-indicator-overlay {
+        bottom: 2.2rem;
+      }
+    }
+
+    /* 5. Ultra-Small Devices Tuning (up to 480px) */
+    @media (max-width: 480px) {
+      .console-title {
+        font-size: 0.5rem;
+      }
+      .console-status-badge {
+        font-size: 0.45rem;
+      }
+      .stat-val {
+        font-size: 0.72rem;
+      }
+      .quote-text {
+        font-size: 1.4rem !important;
+        line-height: 1.4;
+      }
+      .specs-grid {
+        margin-top: 1.5rem;
+      }
+      .spec-cell {
+        padding: 1.8rem 1.2rem;
+      }
+      .spec-value {
+        font-size: 1.2rem;
+      }
+      .form-row {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+      .reserve-form-panel {
+        padding: 1.8rem 1.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Premium Cinematic Layers -->
+  <div class="grain"></div>
+  <div class="vignette"></div>
+
+  <!-- Minimal Dark Preloader -->
+  <div id="loader">
+    <div id="loader-bar-container">
+      <div id="loader-bar"></div>
+    </div>
+    <div class="loader-logo">AXIOM</div>
+    <div class="loader-status">PRELOADING HARDWARE SYSTEM... <span id="loader-percentage">0%</span></div>
+  </div>
+
+  <!-- Fixed Top Navbar -->
+  <nav class="navbar">
+    <a href="#" class="nav-logo"><span class="logo-accent"></span>AXIOM</a>
+    <div class="nav-links">
+      <a href="#story" class="nav-link">STORY</a>
+      <a href="#console-section" class="nav-link">INTERFACE</a>
+      <a href="#specs" class="nav-link">SPECS</a>
+      <a href="#reserve" class="nav-link">RESERVE</a>
+    </div>
+    <button class="menu-toggle" id="menu-toggle" aria-label="Toggle Menu">
+      <span class="menu-bar"></span>
+      <span class="menu-bar"></span>
+    </button>
+  </nav>
+
+  <!-- Scroll-Driven Section -->
+  <div class="scroll-container">
+    <div class="sticky-wrapper">
+      
+      <!-- Interactive Frame Display Canvas -->
+      <canvas id="animation-canvas"></canvas>
+
+      <!-- Scroll Text Overlays -->
+      <!-- Overlay 1 — Hero headline -->
+      <div id="overlay-hero" class="overlay hero-overlay">
+        <h1 class="hero-title">Intelligence, unplugged from the cloud.</h1>
+        <div class="hero-subtitle">AXIOM N1 — LOCAL AI COMPUTE</div>
+      </div>
+
+      <!-- Overlay 2 — Tagline -->
+      <div id="overlay-tagline" class="overlay tagline-overlay">
+        <p class="tagline-title">Every inference. Every token. Processed in your hands.</p>
+        <div class="tagline-subtitle">LOCAL · PRIVATE · SOVEREIGN</div>
+      </div>
+
+      <!-- Overlay 3 — Left component labels -->
+      <div id="overlay-left-labels" class="overlay overlay-labels left-labels">
+        <div class="labels-container left-border">
+          <div class="label-item accent">Micro-fin vent array</div>
+          <div class="label-item">NPU heatsink block</div>
+          <div class="label-item">Primary PCB + RAM</div>
+        </div>
+      </div>
+
+      <!-- Overlay 4 — Right component labels -->
+      <div id="overlay-right-labels" class="overlay overlay-labels right-labels">
+        <div class="labels-container right-border">
+          <div class="label-item accent">Dual NVMe SSD array</div>
+          <div class="label-item">Power regulation board</div>
+          <div class="label-item">Vapor chamber plate</div>
+        </div>
+      </div>
+
+      <!-- Overlay 5 — CTA -->
+      <div id="overlay-cta" class="overlay cta-overlay">
+        <h2 class="cta-title">Own your intelligence.</h2>
+        <a href="#reserve" class="btn-teal">RESERVE — $1,490</a>
+      </div>
+
+      <!-- Continuous Scroll Indicator -->
+      <div id="overlay-scroll" class="scroll-indicator-overlay">
+        <div class="scroll-line"></div>
+        <div class="scroll-indicator-text">SCROLL TO EXPLORE</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Below Fold Normal Flow Content Sections -->
+  <section id="story" class="section section-story">
+    <div class="section-label"><span class="label-accent"></span>ORIGIN</div>
+    <h2 class="section-heading">Built for the age of local inference.</h2>
+    <div class="section-body">
+      <p>Every request you send to a cloud model leaves a trace. Axiom N1 was designed from first principles around a single conviction: your data should never leave the room. A machined graphite aluminum chassis houses a dedicated neural processing unit capable of running frontier-class models at full speed — silently, privately, entirely on your desk.</p>
+      <p>We obsessed over thermals. The 0.8mm micro-fin vent array dissipates sustained NPU load without active cooling. No fan spin. No thermal throttle. Just continuous, silent inference.</p>
+    </div>
+  </section>
+
+  <!-- Interactive Status Console Section -->
+  <section id="console-section" class="section section-console">
+    <div class="section-label"><span class="label-accent"></span>LIVE INTERFACE</div>
+    <h2 class="section-heading">Private inference. Real-time telemetry.</h2>
+    <div class="console-wrapper">
+      <div class="console-header">
+        <div class="console-controls">
+          <span class="control-dot red"></span>
+          <span class="control-dot yellow"></span>
+          <span class="control-dot green"></span>
+        </div>
+        <div class="console-title">axiom-n1-telemetry // core_host.local</div>
+        <div class="console-status-badge"><span class="badge-dot"></span>NPU ACTIVE</div>
+      </div>
+      <div class="console-body" id="terminal-body">
+        <!-- Dynamic typing lines will be rendered here -->
+      </div>
+      <div class="console-stats">
+        <div class="stat-item">
+          <span class="stat-label">COMPUTE CAPACITY</span>
+          <span class="stat-val teal">38.4 TOPS</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">NPU TEMPERATURE</span>
+          <span class="stat-val" id="npu-temp">41.0°C</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">PASSIVE THERMAL COOLING</span>
+          <span class="stat-val">0 dB // SILENT</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">SECURE VAULT KEY</span>
+          <span class="stat-val teal">AES-256 GCM</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="specs" class="section section-specs">
+    <div class="section-label"><span class="label-accent"></span>SPECIFICATIONS</div>
+    <h2 class="section-heading">Precision in every dimension.</h2>
+    <div class="specs-grid">
+      <div class="spec-cell">
+        <div class="spec-label">Form factor</div>
+        <div class="spec-value">280 × 180 × 44 mm</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-label">Chassis</div>
+        <div class="spec-value">Matte anodized aluminum</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-label">Neural processing</div>
+        <div class="spec-value teal">38 TOPS sustained</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-label">Unified memory</div>
+        <div class="spec-value">64 GB LPDDR5X</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-label">Storage</div>
+        <div class="spec-value">2 × 4 TB NVMe Gen 4</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-label">Thermal design</div>
+        <div class="spec-value">Passive — 0 dB</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-label">Connectivity</div>
+        <div class="spec-value">2× USB-C · 2.5GbE · Wi-Fi 7</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-label">Status system</div>
+        <div class="spec-value teal">12-zone teal LED array</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-quote">
+    <div class="quote-slider-container">
+      <div class="quote-slide active">
+        <blockquote class="quote-text">
+          "The premise is simple: a model that runs on your hardware cannot be surveilled, rate-limited, deprecated, or taken away."
+        </blockquote>
+        <div class="quote-attribution">— Axiom Design Manifesto, 2024</div>
+      </div>
+      <div class="quote-slide">
+        <blockquote class="quote-text">
+          "Axiom N1 represents a paradigm shift. It turns local compute into a sculpture, and local privacy into an absolute standard."
+        </blockquote>
+        <div class="quote-attribution">— Wired Magazine, 2025</div>
+      </div>
+      <div class="quote-slide">
+        <blockquote class="quote-text">
+          "For the first time, frontier-class model inferences run completely offline with zero subscription fees. The cloud has finally met its match."
+        </blockquote>
+        <div class="quote-attribution">— TechCrunch, 2025</div>
+      </div>
+    </div>
+    <div class="quote-dots">
+      <span class="quote-dot active" data-index="0"></span>
+      <span class="quote-dot" data-index="1"></span>
+      <span class="quote-dot" data-index="2"></span>
+    </div>
+  </section>
+
+  <section id="reserve" class="section section-reserve">
+    <div class="section-label"><span class="label-accent"></span>RESERVE</div>
+    <h2 class="section-heading">Secure Your Sovereign Node.</h2>
+    
+    <div class="reserve-container">
+      <!-- Left Box: Batch Metrics and Guarantees -->
+      <div class="reserve-info-panel">
+        <div class="batch-status-card">
+          <div class="batch-title-row">
+            <span class="batch-name">BATCH 01 // PRODUCTION</span>
+            <span class="batch-counter" id="batch-claimed-text">342 / 500 Claimed</span>
+          </div>
+          <div class="progress-bar-container">
+            <div class="progress-bar-filled" style="width: 68.4%;"></div>
+          </div>
+          <p class="batch-description">Production of the initial 500 signature units is scheduled for Q3 2025. Hand-assembled in carbon-graphite matte finish.</p>
+        </div>
+
+        <div class="guarantee-list">
+          <div class="guarantee-item">
+            <div class="guarantee-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00e5c8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div class="guarantee-content">
+              <h4 class="guarantee-title">Sovereign Encryption Vault</h4>
+              <p class="guarantee-text">No subscription models, telemetry tracking, or external cloud relays are activated. Absolute local physical containment.</p>
+            </div>
+          </div>
+          <div class="guarantee-item">
+            <div class="guarantee-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00e5c8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+            <div class="guarantee-content">
+              <h4 class="guarantee-title">100% Refundable Deposit</h4>
+              <p class="guarantee-text">Your $150 reservation deposit holds your unit allocation and is fully refundable at any point before direct shipping.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Box: Interactive Form or Success Message -->
+      <div class="reserve-form-panel">
+        <form id="reserve-form" class="reserve-form">
+          <div class="form-group">
+            <label for="reserve-name" class="form-label">Full Name</label>
+            <input type="text" id="reserve-name" class="form-input" placeholder="e.g. Alexander Vance" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="reserve-email" class="form-label">Secure Email</label>
+              <input type="email" id="reserve-email" class="form-input" placeholder="e.g. alex@vance.io" required>
+            </div>
+            
+            <div class="form-group">
+              <label for="reserve-qty" class="form-label">Allocation Quantity</label>
+              <select id="reserve-qty" class="form-input select-input">
+                <option value="1">1 Unit // N1 Sovereign Node</option>
+                <option value="2">2 Units // Dual-Node Cluster</option>
+                <option value="5">5 Units // Sovereign Data Vault</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="reserve-key" class="form-label">Vault Seed Signature <span class="label-optional">(optional)</span></label>
+            <input type="text" id="reserve-key" class="form-input code-input" placeholder="e.g. Enter public SSH key or leave blank for auto-generation">
+          </div>
+
+          <button type="submit" class="btn-teal form-submit-btn">
+            REQUEST SECURE DEPOSIT RESERVATION
+          </button>
+        </form>
+
+        <!-- Success Ticket Panel (Hidden by default, shown elastically on submit) -->
+        <div id="reserve-success-card" class="reserve-success-card" style="display: none;">
+          <div class="ticket-header">
+            <div class="ticket-badge"><span class="badge-dot"></span>ALLOCATION SECURED</div>
+            <div class="ticket-timestamp" id="ticket-time">EST. 2026-05-18</div>
+          </div>
+          
+          <h3 class="ticket-title">Axiom N1 Reservation Signed</h3>
+          <p class="ticket-intro">Thank you, <span id="ticket-user-name" class="highlight">Alexander Vance</span>. Your local hardware queue reservation is securely broadcasted.</p>
+          
+          <div class="ticket-details">
+            <div class="ticket-detail-row">
+              <span class="detail-label">ALLOCATION</span>
+              <span class="detail-val" id="ticket-qty-val">1 Sovereign Node (N1)</span>
+            </div>
+            <div class="ticket-detail-row">
+              <span class="detail-label">RESERVATION ID</span>
+              <span class="detail-val code-val" id="ticket-id-val">AXM-N1-00343</span>
+            </div>
+            <div class="ticket-detail-row">
+              <span class="detail-label">SECURE VAULT SIGNATURE</span>
+              <span class="detail-val code-val" id="ticket-sig-val">SHA256: 8A4C...D9F3</span>
+            </div>
+          </div>
+
+          <div class="ticket-footer">
+            <p>A cryptographically signed setup ticket and secure deposit checkout link have been dispatched to <span id="ticket-user-email" class="highlight">alex@vance.io</span>. The deposit is 100% refundable.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mobile Fullscreen Overlay Menu -->
+  <div class="mobile-menu" id="mobile-menu">
+    <div class="mobile-menu-links">
+      <a href="#story" class="mobile-menu-link">STORY</a>
+      <a href="#console-section" class="mobile-menu-link">INTERFACE</a>
+      <a href="#specs" class="mobile-menu-link">SPECS</a>
+      <a href="#reserve" class="mobile-menu-link">RESERVE</a>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE CONTROLLER SCRIPTS -->
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      // DOM Elements
+      const canvas = document.getElementById('animation-canvas');
+      const scrollContainer = document.querySelector('.scroll-container');
+      const stickyWrapper = document.querySelector('.sticky-wrapper'); // Cache DOM lookup!
+      const loader = document.getElementById('loader');
+      const percentageText = document.getElementById('loader-percentage');
+      const loaderBar = document.getElementById('loader-bar');
+      
+      const overlayHero = document.getElementById('overlay-hero');
+      const overlayTagline = document.getElementById('overlay-tagline');
+      const overlayLeftLabels = document.getElementById('overlay-left-labels');
+      const overlayRightLabels = document.getElementById('overlay-right-labels');
+      const overlayCta = document.getElementById('overlay-cta');
+      const overlayScroll = document.getElementById('overlay-scroll');
+
+      // Scroll Config & Smooth Easing State (Lerping)
+      const totalFrames = 40;
+      const images = [];
+      let loadedCount = 0;
+      let currentDisplayIndex = totalFrames - 1; // Starts at 39 (ezgif-frame-040.png - fully assembled)
+      let isLoaded = false;
+
+      let targetScrollY = window.scrollY;
+      let currentScrollY = window.scrollY;
+      const lerpFactor = 0.055; // Easing speed (damped to 0.055 for an incredibly premium, creamy momentum glide)
+      let isAnimating = false;
+
+      // Caching Layout Metrics to Prevent Layout Thrashing / Reflows
+      let cachedWidth = window.innerWidth;
+      let cachedHeight = window.innerHeight;
+      let cachedMaxScroll = 0;
+
+      /**
+       * Calculates custom opacity transitions based on scroll ranges
+       */
+      function fadeRange(p, inStart, inEnd, outStart, outEnd) {
+        let o = 0;
+        if (p >= inStart && p <= inEnd) {
+          if (inEnd === inStart) {
+            o = 1;
+          } else {
+            o = (p - inStart) / (inEnd - inStart);
+          }
+        } else if (p > inEnd && p <= outStart) {
+          o = 1;
+        } else if (p > outStart && p <= outEnd) {
+          if (outEnd === outStart) {
+            o = 0;
+          } else {
+            o = 1 - (p - outStart) / (outEnd - outStart);
+          }
+        }
+        return Math.max(0, Math.min(1, o));
+      }
+
+      /**
+       * Updates styling opacities on DOM elements and gates pointer-events / rendering
+       */
+      function updateOverlayOpacity(element, opacity) {
+        if (!element) return;
+        element.style.opacity = opacity;
+        if (opacity === 0) {
+          element.style.visibility = 'hidden';
+          element.style.pointerEvents = 'none';
+        } else {
+          element.style.visibility = 'visible';
+          element.style.pointerEvents = 'auto';
+        }
+      }
+
+      /**
+       * Asynchronously preloads all 40 sequential frames
+       */
+      function preloadFrames() {
+        return new Promise((resolve) => {
+          for (let i = 1; i <= totalFrames; i++) {
+            const img = new Image();
+            const frameNumber = String(i).padStart(3, '0');
+            img.src = `frames/ezgif-frame-${frameNumber}.png`;
+            
+            img.onload = () => {
+              loadedCount++;
+              const percent = Math.round((loadedCount / totalFrames) * 100);
+              if (loaderBar) loaderBar.style.width = `${percent}%`;
+              if (percentageText) percentageText.innerText = `${percent}%`;
+              
+              if (loadedCount === totalFrames) {
+                resolve();
+              }
+            };
+            
+            img.onerror = () => {
+              console.warn(`Failed to preload frame: frames/ezgif-frame-${frameNumber}.png`);
+              loadedCount++;
+              const percent = Math.round((loadedCount / totalFrames) * 100);
+              if (loaderBar) loaderBar.style.width = `${percent}%`;
+              if (percentageText) percentageText.innerText = `${percent}%`;
+              
+              if (loadedCount === totalFrames) {
+                resolve();
+              }
+            };
+            
+            images.push(img);
+          }
+        });
+      }
+
+      /**
+       * Draws specified frame using cached layout metrics to achieve ultra-high refresh rates
+       */
+      function drawFrame(index) {
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const img = images[index];
+        if (!img || !img.complete) return;
+
+        // Use cached layout variables to avoid Layout Thrashing reflows!
+        const width = cachedWidth;
+        const height = cachedHeight;
+
+        // Clean Canvas with signature background to prevent flickering
+        ctx.fillStyle = '#080808';
+        ctx.fillRect(0, 0, width, height);
+
+        const imgWidth = img.naturalWidth;
+        const imgHeight = img.naturalHeight;
+        if (imgWidth === 0 || imgHeight === 0) return;
+
+        // Responsive Aspect-Ratio Compensation:
+        // On portrait devices (Mobile/Portrait Tablet), shift the model upwards
+        // and scale up slightly to leave the bottom half clear for text overlays.
+        const isPortrait = height > width;
+        const scaleAdjustment = isPortrait ? 1.15 : 1.0;
+        const yOffset = isPortrait ? -height * 0.11 : 0;
+
+        // Native containment mathematics
+        const scale = Math.min(width / imgWidth, height / imgHeight) * scaleAdjustment;
+        const x = (width - imgWidth * scale) / 2;
+        const y = ((height - imgHeight * scale) / 2) + yOffset;
+
+        ctx.drawImage(img, x, y, imgWidth * scale, imgHeight * scale);
+
+        // Seamlessly cover the 'veo' watermark in the bottom-right corner of the image
+        // Coordinates map to X=[1130, 1275], Y=[645, 715] on the native 1280x720 frame
+        const coverX = x + 1130 * scale;
+        const coverY = y + 645 * scale;
+        const coverW = 145 * scale;
+        const coverH = 70 * scale;
+
+        ctx.fillStyle = '#080808'; // Matches the frame's background color exactly
+        ctx.fillRect(coverX, coverY, coverW, coverH);
+      }
+
+      /**
+       * Handles canvas dimension updates and devicePixelRatio scaling (Caches dimensions)
+       */
+      function resizeCanvas() {
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        
+        // Cache dimensions once during resize/load to completely isolate loops
+        cachedWidth = window.innerWidth;
+        cachedHeight = window.innerHeight;
+        if (scrollContainer) {
+          cachedMaxScroll = scrollContainer.offsetHeight - cachedHeight;
+        }
+
+        const dpr = window.devicePixelRatio || 1;
+
+        canvas.style.width = `${cachedWidth}px`;
+        canvas.style.height = `${cachedHeight}px`;
+
+        canvas.width = cachedWidth * dpr;
+        canvas.height = cachedHeight * dpr;
+
+        ctx.scale(dpr, dpr);
+
+        if (isLoaded) {
+          drawFrame(currentDisplayIndex);
+        }
+      }
+
+      /**
+       * Scroll translation engine (Driven by eased currentScrollY and cachedMaxScroll)
+       */
+      function update() {
+        if (!isLoaded || !scrollContainer) return;
+
+        const scrollY = currentScrollY;
+        const maxScroll = cachedMaxScroll; // Cached value prevents layout reflows!
+        
+        if (maxScroll <= 0) return;
+
+        // Bulletproof Fixed-to-Absolute viewport tracking toggle using cached elements
+        if (stickyWrapper) {
+          if (scrollY < maxScroll) {
+            stickyWrapper.style.position = 'fixed';
+            stickyWrapper.style.top = '0';
+            stickyWrapper.style.bottom = 'auto';
+          } else {
+            stickyWrapper.style.position = 'absolute';
+            stickyWrapper.style.top = 'auto';
+            stickyWrapper.style.bottom = '0';
+          }
+        }
+
+        // Calculate progress percentage clamped between [0, 1]
+        const progress = Math.max(0, Math.min(1, scrollY / maxScroll));
+
+        // Map scroll progress to animation progress so that the deconstruction
+        // completes earlier (at progress = 0.82), holding the exploded state static
+        const animProgress = Math.min(1, progress / 0.82);
+
+        // Maps progress forward, then displays frames in reverse order
+        const frameIndex = Math.round(animProgress * (totalFrames - 1));
+        const displayIndex = totalFrames - 1 - frameIndex;
+
+        // Redraw check to optimize rendering performance
+        if (displayIndex !== currentDisplayIndex) {
+          currentDisplayIndex = displayIndex;
+          drawFrame(currentDisplayIndex);
+        }
+
+        // Overlay Opacities
+        const opHero = fadeRange(progress, 0, 0.18, 0.18, 0.26);
+        const opTagline = fadeRange(progress, 0.28, 0.36, 0.50, 0.58);
+        const opLabels = fadeRange(progress, 0.62, 0.70, 0.84, 0.90);
+        const opCta = fadeRange(progress, 0.88, 0.94, 1.0, 1.0);
+        const opScroll = fadeRange(progress, 0, 0, 0, 0.04);
+
+        updateOverlayOpacity(overlayHero, opHero);
+        updateOverlayOpacity(overlayTagline, opTagline);
+        updateOverlayOpacity(overlayLeftLabels, opLabels);
+        updateOverlayOpacity(overlayRightLabels, opLabels);
+        updateOverlayOpacity(overlayCta, opCta);
+        updateOverlayOpacity(overlayScroll, opScroll);
+      }
+
+      function tick() {
+        if (!isLoaded) {
+          isAnimating = false;
+          return;
+        }
+
+        const diff = targetScrollY - currentScrollY;
+        if (Math.abs(diff) > 0.05) {
+          currentScrollY += diff * lerpFactor;
+          update();
+          requestAnimationFrame(tick);
+        } else {
+          currentScrollY = targetScrollY;
+          update();
+          isAnimating = false;
+        }
+      }
+
+      function onScroll() {
+        targetScrollY = window.scrollY;
+        if (!isAnimating) {
+          isAnimating = true;
+          tick();
+        }
+      }
+
+      // Initialize Layout Dimensions
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        targetScrollY = window.scrollY;
+        currentScrollY = window.scrollY;
+        update();
+      });
+      resizeCanvas();
+
+      // DYNAMIC TESTIMONIAL SLIDER ENGINE
+      const quoteSlides = document.querySelectorAll('.quote-slide');
+      const quoteDots = document.querySelectorAll('.quote-dot');
+      let currentQuoteIndex = 0;
+      let quoteTimer = null;
+
+      function showQuote(index) {
+        if (quoteSlides.length === 0) return;
+        quoteSlides.forEach(slide => slide.classList.remove('active'));
+        quoteDots.forEach(dot => dot.classList.remove('active'));
+        currentQuoteIndex = index;
+        quoteSlides[currentQuoteIndex].classList.add('active');
+        quoteDots[currentQuoteIndex].classList.add('active');
+      }
+
+      function nextQuote() {
+        const nextIndex = (currentQuoteIndex + 1) % quoteSlides.length;
+        showQuote(nextIndex);
+      }
+
+      function startQuoteAutoRotation() {
+        stopQuoteAutoRotation();
+        quoteTimer = setInterval(nextQuote, 7000);
+      }
+
+      function stopQuoteAutoRotation() {
+        if (quoteTimer) clearInterval(quoteTimer);
+      }
+
+      quoteDots.forEach((dot, idx) => {
+        dot.addEventListener('click', () => {
+          showQuote(idx);
+          startQuoteAutoRotation();
+        });
+      });
+
+      startQuoteAutoRotation();
+
+      // DYNAMIC TELEMETRY TERMINAL INTERACTION
+      const terminalBody = document.getElementById('terminal-body');
+      const npuTemp = document.getElementById('npu-temp');
+
+      setInterval(() => {
+        if (npuTemp) {
+          const base = 41.0;
+          const fluctuation = (Math.random() * 3 - 1.5).toFixed(1);
+          npuTemp.innerText = `${(base + parseFloat(fluctuation)).toFixed(1)}°C`;
+        }
+      }, 3000);
+
+      const terminalSequences = [
+        {
+          command: "axiom system --diagnostics",
+          responses: [
+            { text: "[core_host] Initializing secure diagnostic sequence...", delay: 500 },
+            { text: "[core_host] Unified Memory Pool... 64GB LPDDR5X (SECURE)", delay: 400, type: "success" },
+            { text: "[core_host] NVMe Storage Crypt-Vault... 8TB RAID-0 (ACTIVE)", delay: 300 },
+            { text: "[core_host] Co-Processor... Neural Engine 38.4 TOPS (ONLINE)", delay: 400, type: "success" },
+            { text: "[core_host] Diagnostics finished. System 100% HEALTHY", delay: 300 }
+          ]
+        },
+        {
+          command: "axiom model --load llama-3.1-8b-instruct",
+          responses: [
+            { text: "[loader] Loading model checkpoints from secure local cache...", delay: 600 },
+            { text: "[loader] Checkpoint signature verified // SHA-256 OK", delay: 400, type: "success" },
+            { text: "[loader] Allocating 9.2 GB Unified RAM...", delay: 300 },
+            { text: "[loader] Model initialized at token block #8192 in 0.84s // READY", delay: 500, type: "success" }
+          ]
+        },
+        {
+          command: "axiom prompt \"Define local digital sovereignty.\"",
+          responses: [
+            { text: "[tokenstream] 45.2 tokens/second stream active:", delay: 600 },
+            { text: "\"Sovereignty is the absolute physical custody of your own thoughts. By running frontier models offline on hardware you own, you secure absolute privacy, eliminate subscription fees, and escape surveillance.\"", delay: 1800, type: "success" }
+          ]
+        }
+      ];
+
+      let sequenceIndex = 0;
+
+      function typeConsoleLine(text, isCommand = false, isSuccess = false) {
+        return new Promise((resolve) => {
+          const line = document.createElement('div');
+          line.className = 'console-line';
+          
+          if (isCommand) {
+            line.innerHTML = `<span class="console-prompt">&gt;</span><span class="console-input"></span><span class="console-cursor"></span>`;
+            terminalBody.appendChild(line);
+            
+            const inputSpan = line.querySelector('.console-input');
+            const cursor = line.querySelector('.console-cursor');
+            let charIndex = 0;
+            
+            function typeChar() {
+              if (charIndex < text.length) {
+                inputSpan.textContent += text.charAt(charIndex);
+                charIndex++;
+                setTimeout(typeChar, 30 + Math.random() * 40);
+              } else {
+                cursor.remove();
+                resolve();
+              }
+            }
+            typeChar();
+          } else {
+            line.className = `console-line console-output ${isSuccess ? 'success' : ''}`;
+            line.textContent = text;
+            terminalBody.appendChild(line);
+            setTimeout(resolve, 100);
+          }
+        });
+      }
+
+      async function runTerminalLoop() {
+        if (!terminalBody) return;
+        terminalBody.innerHTML = '';
+        const seq = terminalSequences[sequenceIndex];
+        
+        await typeConsoleLine(seq.command, true);
+        await new Promise(r => setTimeout(r, 400));
+        
+        for (const resp of seq.responses) {
+          await new Promise(r => setTimeout(r, resp.delay * 0.5));
+          await typeConsoleLine(resp.text, false, resp.type === "success");
+        }
+        
+        await new Promise(r => setTimeout(r, 5000));
+        sequenceIndex = (sequenceIndex + 1) % terminalSequences.length;
+        runTerminalLoop();
+      }
+
+      // Launch Preloading Sequence
+      preloadFrames().then(() => {
+        isLoaded = true;
+        
+        // Terminate Loading Screen
+        if (loader) {
+          loader.classList.add('fade-out');
+        }
+
+        // Initialize cached viewport dimensions and max scroll bounds to avoid Layout Thrashing reflows
+        cachedWidth = window.innerWidth;
+        cachedHeight = window.innerHeight;
+        if (scrollContainer) {
+          cachedMaxScroll = scrollContainer.offsetHeight - cachedHeight;
+        }
+        targetScrollY = window.scrollY;
+        currentScrollY = window.scrollY;
+
+        // Render initial deconstructed state
+        drawFrame(currentDisplayIndex);
+        update();
+
+        // Bind high performance scroll listener
+        window.addEventListener('scroll', onScroll, { passive: true });
+
+        // Start dynamic live telemetry loop
+        runTerminalLoop();
+      });
+
+      // MOBILE MENU INTERACTIVE TOGGLE
+      const menuToggle = document.getElementById('menu-toggle');
+      const mobileMenu = document.getElementById('mobile-menu');
+      const mobileMenuLinks = document.querySelectorAll('.mobile-menu-link');
+
+      if (menuToggle && mobileMenu) {
+        menuToggle.addEventListener('click', () => {
+          const isActive = menuToggle.classList.toggle('active');
+          mobileMenu.classList.toggle('active', isActive);
+          document.body.style.overflow = isActive ? 'hidden' : 'auto';
+        });
+
+        mobileMenuLinks.forEach(link => {
+          link.addEventListener('click', () => {
+            menuToggle.classList.remove('active');
+            mobileMenu.classList.remove('active');
+            document.body.style.overflow = 'auto';
+          });
+        });
+      }
+
+      // SECURE RESERVE FORM HANDLER
+      const reserveForm = document.getElementById('reserve-form');
+      const reserveSuccessCard = document.getElementById('reserve-success-card');
+      const batchClaimedText = document.getElementById('batch-claimed-text');
+      
+      const ticketUserName = document.getElementById('ticket-user-name');
+      const ticketUserEmail = document.getElementById('ticket-user-email');
+      const ticketQtyVal = document.getElementById('ticket-qty-val');
+      const ticketIdVal = document.getElementById('ticket-id-val');
+      const ticketSigVal = document.getElementById('ticket-sig-val');
+      const ticketTime = document.getElementById('ticket-time');
+
+      if (reserveForm && reserveSuccessCard) {
+        reserveForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+
+          // Extract form values
+          const nameVal = document.getElementById('reserve-name').value;
+          const emailVal = document.getElementById('reserve-email').value;
+          const qtyVal = document.getElementById('reserve-qty').value;
+          const seedVal = document.getElementById('reserve-key').value;
+
+          // Generate simulated cryptographically secure tickets
+          const claimNumber = 343; // increment claimed number
+          const reservationId = `AXM-N1-${String(claimNumber).padStart(5, '0')}`;
+          
+          // Generate SHA-256 style signature hash
+          const secureHash = Array.from({length: 8}, () => 
+            Math.floor(Math.random() * 65536).toString(16).padStart(4, '0')
+          ).join(':');
+
+          // Date signature
+          const now = new Date();
+          const dateStr = now.toISOString().split('T')[0] + ' // ' + now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+          // Populate success ticket
+          ticketUserName.innerText = nameVal;
+          ticketUserEmail.innerText = emailVal;
+          ticketQtyVal.innerText = `${qtyVal} Unit${qtyVal > 1 ? 's' : ''} // N1 Sovereign Node${qtyVal > 1 ? 's' : ''}`;
+          ticketIdVal.innerText = reservationId;
+          ticketSigVal.innerText = `SHA256:${secureHash.toUpperCase()}`;
+          ticketTime.innerText = `SECURE TIMELOCK: ${dateStr}`;
+
+          // Animate transition
+          reserveForm.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+          reserveForm.style.opacity = '0';
+          reserveForm.style.transform = 'translateY(-10px)';
+
+          setTimeout(() => {
+            reserveForm.style.display = 'none';
+            reserveSuccessCard.style.display = 'flex';
+            
+            // Increment the counter on the left panel elastically
+            if (batchClaimedText) {
+              batchClaimedText.innerText = `${claimNumber} / 500 Claimed`;
+              const fill = document.querySelector('.progress-bar-filled');
+              if (fill) {
+                fill.style.width = `${(claimNumber / 500) * 100}%`;
+              }
+            }
+          }, 400);
+        });
+      }
+
+      // SECTION ENTRANCE INTERSECTION REVEALS
+      const observerOptions = {
+        root: null,
+        rootMargin: '0px -10% -10% 0px',
+        threshold: 0.1
+      };
+
+      const sectionObserver = new IntersectionObserver((entries, observer) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target); // Trigger only once
+          }
+        });
+      }, observerOptions);
+
+      document.querySelectorAll('.section').forEach(section => {
+        sectionObserver.observe(section);
+      });
+    });
+  </script>
+</body>
+</html>
